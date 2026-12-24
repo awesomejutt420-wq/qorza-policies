@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QORZA AI Manager</title>
+<meta name="claude:search" content="A dark dashboard for managing the QORZA TikTok brand. Plan video ideas and scripts, schedule a content calendar, draft comment replies and review video performance. Includes sample data labelled as demo and has no live TikTok connection.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--pan:#141417;--line:#2c2d33;--red:#ff1f3d;--sil:#c9ced6;--mut:#8b9099;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--sil);font:15px/1.5 Manrope,system-ui,sans-serif;display:flex;min-height:100vh}
+h1,h2,h3,.logo,.num{font-family:'Saira Condensed',Impact,sans-serif;color:#fff;margin:0;line-height:1.1}
+h1{font-size:2.2rem}h2{font-size:1.3rem;margin-bottom:10px}
+nav{width:220px;flex:none;border-right:1px solid var(--line);padding:20px 12px;background:#09090b}
+.logo{font-size:2.4rem;font-weight:800;background:linear-gradient(#fff,#777d87 55%,#e8ebef);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav small{display:block;color:var(--mut);margin-bottom:18px}
+nav button{display:block;width:100%;text-align:left;padding:9px 12px;color:var(--sil);background:none;border:0;border-left:3px solid transparent;border-radius:0;font-weight:600}
+nav button.on{border-color:var(--red);background:linear-gradient(90deg,#ff1f3d30,transparent);color:#fff}
+main{flex:1;min-width:0;padding:24px;max-width:1100px}
+header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding-bottom:12px;border-bottom:2px solid var(--red);box-shadow:0 8px 16px -12px var(--red);margin-bottom:18px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-bottom:14px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.p{background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:14px;min-width:0}.grid>.p{margin:0}
+.num{font-size:2.4rem}
+.tag{font-size:.75rem;border:1px solid var(--red);color:#ff7183;border-radius:3px;padding:1px 6px;white-space:nowrap}
+.mut{color:var(--mut)}
+input,select,textarea,button{font:inherit;color:#fff;background:#0b0b0d;border:1px solid var(--line);border-radius:4px;padding:9px;width:100%}
+textarea{min-height:90px;resize:vertical}
+button{width:auto;background:var(--red);border-color:var(--red);font-weight:800;cursor:pointer}
+button.g{background:transparent;border-color:#555a63;color:var(--sil);font-weight:600}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+label{display:block;margin-bottom:8px;font-size:.85rem}label.c{display:flex;gap:8px;align-items:center;font-size:.95rem}label.c input{width:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sc{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal div{min-height:52px;border:1px solid var(--line);padding:3px;font-size:.75rem;overflow:hidden}
+.cal span{display:block;background:#ff1f3d33;border-left:2px solid var(--red);margin-top:2px;padding:0 3px;white-space:nowrap;overflow:hidden}
+.bar{display:flex;gap:8px;align-items:flex-end;height:180px}.bar div{flex:1;min-width:0;text-align:center;font-size:.7rem;display:flex;flex-direction:column;justify-content:flex-end;height:100%}.bar i{display:block;background:linear-gradient(var(--red),#5c0713)}
+@media(max-width:760px){body{display:block}nav{width:auto;display:flex;overflow-x:auto;padding:8px;border:0;border-bottom:1px solid var(--line);align-items:center}nav small{display:none}.logo{font-size:1.6rem;margin-right:8px}nav button{white-space:nowrap;width:auto}main{padding:14px}}
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<main>
+<header><div><h1 id="title"></h1><div class="mut" id="tag"></div></div><span class="tag">TikTok not connected</span></header>
+<div id="view"></div>
+<div id="msg" role="status" style="position:fixed;right:12px;bottom:12px"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),val=id=>$('#'+id).value.trim();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const PAGES={dashboard:'Dashboard',studio:'Video studio',calendar:'Content calendar',comments:'Comment manager',analytics:'Analytics',connect:'TikTok connection',prefs:'Settings'};
+const CHECK=['Script final','Voiceover recorded','Visuals or footage ready','Edited in 9:16','Urdu/English subtitles checked','Music and assets cleared for use','Caption and hashtags added'];
+const PUB=['Final video watched start to end','Cover frame chosen','Caption proofread','Hashtags checked','Sound rights confirmed','Privacy and comment settings decided','AI-generated content labelled where required','Publishing time set'];
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const seed=()=>({s:{brand:'QORZA',tagline:'Expect the Unexpected.',audience:'Pakistan',lang:'Urdu and English',cat:'Entertainment, comedy, animation and storytelling'},followers:1240,
+videos:[['The fridge that talks back',8200,640,41,55,32],['Load-shedding superhero',15400,1310,120,210,96],['Chai vs coffee court case',6100,480,66,38,18],['The last rickshaw at midnight',11800,990,87,140,61],['Exam hall, animated',9400,720,52,77,40]].map((v,i)=>({t:v[0],views:v[1],likes:v[2],comments:v[3],shares:v[4],gain:v[5],date:day(i*3-15),demo:1})),
+plan:[['Wedding guest survival guide',1,'19:00','Ready'],['Cat runs a tea stall',3,'20:00','Draft'],['Exam hall, animated',-3,'18:30','Published']].map(p=>({t:p[0],date:day(p[1]),time:p[2],st:p[3],demo:1})),
+comments:[['Demo viewer 1','Part 2 kab aayega? 😂','Jald aa raha hai! Follow rakhein, twist abhi baqi hai 👀'],['Demo viewer 2','The ending was so unexpected!','That’s the QORZA way. Expect the unexpected 😉']].map(c=>({who:c[0],text:c[1],reply:c[2],ok:0,demo:1})),
+script:'',checks:[],drafts:[],pub:[]});
+let S=seed();try{S={...S,...JSON.parse(localStorage.getItem('qorza'))}}catch(e){}
+const save=()=>{try{localStorage.setItem('qorza',JSON.stringify(S))}catch(e){say('Could not save in this browser')}};
+const say=t=>{$('#msg').innerHTML='<div class="p">'+esc(t)+'</div>';setTimeout(()=>$('#msg').innerHTML='',2500)};
+const demo=x=>x.demo?'<span class="tag">DEMO DATA</span>':'<span class="mut">Added by you</span>';
+const sum=k=>S.videos.reduce((a,v)=>a+v[k],0),fmt=n=>n.toLocaleString('en-US');
+const rate=v=>v.views?(v.likes+v.comments+v.shares)/v.views*100:0;
+const field=(id,l,type='text',v='')=>`<label>${l}<input id="${id}" type="${type}" value="${esc(v)}" ${type=='number'?'min="0"':''}></label>`;
+const opts=(a,sel)=>a.map(o=>`<option ${o==sel?'selected':''}>${o}</option>`).join('');
+const table=(h,rows)=>`<div class="sc"><table><tr>${h.map(x=>'<th>'+x).join('')}</tr>${rows||`<tr><td colspan="${h.length}">Nothing here yet.</td></tr>`}</table></div>`;
+let metric='views',month=0;
+
+const V={
+dashboard(){const hasDemo=S.videos.some(v=>v.demo);return `${hasDemo?'<p><span class="tag">DEMO DATA</span> Totals include sample figures, not your TikTok account.</p>':''}
+<div class="grid stats">${[['Total views',sum('views')],['Followers',S.followers],['Likes',sum('likes')],['Comments',sum('comments')]].map(x=>`<div class="p">${x[0]}<div class="num">${fmt(x[1])}</div></div>`).join('')}</div>
+<div class="p row">${[['studio','Write a script'],['calendar','Plan a video'],['comments','Draft a reply'],['analytics','View analytics']].map(x=>`<button data-a="go" data-i="${x[0]}">${x[1]}</button>`).join('')}<span class="mut">Real account data: none (TikTok not connected)</span></div>
+<div class="grid"><div class="p"><h2>Recent posts</h2>${table(['Video','Views','Source'],[...S.videos].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(v=>`<tr><td>${esc(v.t)}<td>${fmt(v.views)}<td>${demo(v)}`).join(''))}</div>
+<div class="p"><h2>Account connection</h2><p>TikTok is <b>not connected</b>. Nothing is read from or posted to your account.</p><button class="g" data-a="go" data-i="connect">View connection setup</button></div></div>`},
+studio(){return `<div class="p"><h2>Idea and script builder</h2><p class="mut">Uses built-in templates. It works without a paid AI service.</p>
+<label>Topic<input id="topic" placeholder="e.g. a goat who wants to be a YouTuber" dir="auto"></label><div class="row"><select id="lang" style="width:auto">${opts(['English','اردو','Roman Urdu'])}</select><button data-a="idea">Suggest ideas</button><button data-a="script">Write script draft</button></div><div id="ideas"></div></div>
+<div class="p"><h2>Script, scene prompts, caption and hashtags</h2><textarea id="script" dir="auto" style="min-height:300px">${esc(S.script)}</textarea><div class="row"><button data-a="keep">Save as draft</button><button class="g" data-a="copy" data-i="script">Copy</button></div></div>
+<div class="p"><h2>Saved drafts</h2>${table(['Draft','Saved',''],S.drafts.map((d,i)=>`<tr><td>${esc(d.name)}<td>${d.date}<td><button data-a="open" data-i="${i}">Open</button> <button class="g" data-a="deldraft" data-i="${i}">Delete</button>`).join(''))}</div>
+<div class="p"><h2>Production checklist</h2>${CHECK.map((c,i)=>`<label class="c"><input type="checkbox" data-c="check" data-i="${i}" ${S.checks[i]?'checked':''}>${c}</label>`).join('')}</div>`},
+calendar(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+month);const y=d.getFullYear(),m=d.getMonth(),key=n=>`${y}-${String(m+1).padStart(2,0)}-${String(n).padStart(2,0)}`;
+let c=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>'<b>'+x+'</b>').join('')+'<span></span>'.repeat(d.getDay());
+for(let n=1;n<=new Date(y,m+1,0).getDate();n++)c+=`<div>${n}${S.plan.filter(p=>p.date==key(n)).map(p=>`<span title="${esc(p.t)}">${esc(p.t)}</span>`).join('')}</div>`;
+return `<div class="p"><div class="row"><h2>${d.toLocaleString('en',{month:'long',year:'numeric'})}</h2><button class="g" data-a="prev">Previous</button><button class="g" data-a="next">Next</button></div><div class="cal">${c}</div></div>
+<div class="p"><h2>Plan a video</h2><div class="grid">${field('pt','Title')}${field('pd','Date','date',day(1))}${field('pm','Time','time','19:00')}</div><button data-a="plan">Add to calendar</button><p class="mut">This is a planner. It does not publish to TikTok.</p></div>
+<div class="p"><h2>Publishing preparation checklist</h2>${PUB.map((c,i)=>`<label class="c"><input type="checkbox" data-c="pub" data-i="${i}" ${S.pub[i]?'checked':''}>${c}</label>`).join('')}<p>${PUB.filter((c,i)=>S.pub[i]).length} of ${PUB.length} done</p><button class="g" data-a="resetpub">Reset for next video</button></div>
+<div class="p">${table(['Video','Date','Time','Status','Source',''],S.plan.map((p,i)=>[p,i]).sort((a,b)=>(a[0].date+a[0].time).localeCompare(b[0].date+b[0].time)).map(([p,i])=>`<tr><td>${esc(p.t)}<td>${p.date}<td>${p.time}<td><select data-c="status" data-i="${i}" aria-label="Status">${opts(['Draft','Ready','Published'],p.st)}</select><td>${demo(p)}<td><button class="g" data-a="delplan" data-i="${i}">Delete</button>`).join(''))}</div>`},
+comments(){return `<p>Real comments will appear after TikTok access is added. Approving a reply only marks it; <b>nothing is sent</b>.</p><div class="p"><h2>Draft a reply</h2>${field('cw','Viewer name')}<label>Paste the comment<textarea id="ct" dir="auto"></textarea></label><label>Reply style<select id="tone">${opts(['Friendly (Roman Urdu)','Funny (Roman Urdu)','Friendly (English)','شکریہ (اردو)'])}</select></label><button data-a="draft">Draft reply</button><p class="mut">Template replies. Edit them to fit the comment.</p></div>${S.comments.map((c,i)=>`<div class="p"><b>${esc(c.who)}</b> ${demo(c)}<p dir="auto">${esc(c.text)}</p><label>Suggested reply<textarea id="r${i}" data-c="reply" data-i="${i}" dir="auto">${esc(c.reply)}</textarea></label><div class="row"><button data-a="ok" data-i="${i}">${c.ok?'Undo approval':'Approve reply'}</button><button class="g" data-a="copy" data-i="r${i}">Copy</button><button class="g" data-a="delc" data-i="${i}">Delete</button>${c.ok?'<span>Approved, not sent</span>':''}</div></div>`).join('')}`},
+analytics(){const list=[...S.videos].sort((a,b)=>a.date.localeCompare(b.date)),max=Math.max(1,...list.map(v=>v[metric])),best=[...S.videos].sort((a,b)=>b.views-a.views);
+return `<div class="p"><div class="row"><h2>Trend by post date</h2><select data-c="metric" style="width:auto" aria-label="Metric">${['views','likes','shares','comments','gain'].map(k=>`<option value="${k}" ${k==metric?'selected':''}>${k=='gain'?'followers gained':k}</option>`).join('')}</select></div><div class="bar">${list.slice(-10).map(v=>`<div title="${esc(v.t)}">${fmt(v[metric])}<i style="height:${v[metric]/max*80}%"></i>${v.date.slice(5)}${v.demo?'<br>DEMO':''}</div>`).join('')}</div></div>
+<div class="p"><h2>Export</h2><button data-a="csv">Export CSV</button><div id="csvbox"></div></div>
+<div class="p"><h2>Best-performing videos</h2>${table(['Video','Views','Likes','Shares','Comments','Followers gained','Engagement','Source'],best.map((v,i)=>`<tr><td>${i?'':'🏆 '}${esc(v.t)}<td>${fmt(v.views)}<td>${fmt(v.likes)}<td>${fmt(v.shares)}<td>${fmt(v.comments)}<td>${fmt(v.gain)}<td>${rate(v).toFixed(1)}%<td>${demo(v)}`).join(''))}</div>
+<div class="p"><h2>Add real figures by hand</h2><div class="grid stats">${field('vt','Title')}${field('vd','Post date','date',day(0))}${['views','likes','shares','comments','gain'].map(k=>field('v_'+k,k=='gain'?'followers gained':k,'number')).join('')}</div><button data-a="video">Add video</button></div>`},
+connect(){return `<div class="p"><h2>Status: not connected</h2><p>Official TikTok sign-in (OAuth) is a placeholder for now.</p><button disabled style="opacity:.45;cursor:not-allowed">Connect with TikTok (coming later)</button></div>
+<div class="p"><h2>What the integration needs</h2><ol><li>A TikTok for Developers account and a registered app.</li><li>A small backend server to keep the client secret and tokens. They must never be in this page.</li><li>Approval from TikTok for each permission your app requests.</li></ol><p>You will sign in on TikTok’s own page. This dashboard never asks for or stores your password.</p></div>`},
+prefs(){const s=S.s;return `<div class="p"><h2>Brand profile</h2>${field('brand','Brand name','text',s.brand)}${field('tagline','Tagline','text',s.tagline)}${field('audience','Target audience','text',s.audience)}${field('langs','Main languages','text',s.lang)}${field('cat','Content category','text',s.cat)}${field('fol','Follower count (enter your real number)','number',S.followers)}<button data-a="prefs">Save settings</button></div>
+<div class="p"><h2>Demo data</h2><p>Remove all samples and keep only what you added.</p><button class="g" data-a="clear">Remove demo data</button></div>`}};
+
+let page=location.hash.slice(1);
+function render(){const p=V[page]?page:'dashboard';
+$('#nav').innerHTML=`<div><div class="logo">${esc(S.s.brand)}</div><small>AI Manager</small></div>`+Object.entries(PAGES).map(([k,n])=>`<button data-a="go" data-i="${k}" class="${k==p?'on':''}" ${k==p?'aria-current="page"':''}>${n}</button>`).join('');
+$('#title').textContent=PAGES[p];$('#tag').textContent=S.s.brand+': '+S.s.tagline;$('#view').innerHTML=V[p]()}
+
+const A={
+go(k){page=k;render();scrollTo(0,0)},
+idea(){const t=esc(val('topic')||'load-shedding');$('#ideas').innerHTML='<ul dir="auto">'+[`POV: ${t} takes over a Pakistani household`,`${t}: expectation vs reality`,`An animated news report about ${t}`,`A 3-part mystery where ${t} is not what it seems`].map(x=>'<li>'+x).join('')+'</ul>'},
+script(){const t=val('topic')||'load-shedding',l=val('lang');
+const L={English:[`Nobody warned you about ${t}…`,'Everything seems normal.','Then it gets worse.','Plot twist: it was planned all along!','Would you survive this? Comment below.'],'اردو':[`${t} کے بارے میں آپ کو کسی نے نہیں بتایا…`,'سب کچھ ٹھیک لگ رہا تھا۔','پھر معاملہ بگڑ گیا۔','اصل ٹوئسٹ: یہ سب پہلے سے طے تھا!','آپ ہوتے تو کیا کرتے؟ کمنٹ کریں۔'],'Roman Urdu':[`${t} ke baare mein kisi ne nahi bataya…`,'Sab kuch theek lag raha tha.','Phir maamla bigar gaya.','Asal twist: yeh sab pehle se plan tha!','Aap hote to kya karte? Comment karein.']}[l];
+const sc=[['0–3s hook','extreme close-up, shocked face'],['3–8s setup','wide shot of a Pakistani living room'],['8–15s problem','fast zoom, chaotic motion'],['15–22s twist','dramatic red light, slow reveal'],['22–28s call to action','character looks into camera']];
+$('#script').value=sc.map((s,i)=>`SCENE ${i+1} (${s[0]})\nLine: ${L[i]}\nVisual prompt: vertical 9:16, 3D cartoon, ${s[1]}, topic: ${t}`).join('\n\n')+`\n\nCAPTION: ${L[0]}\nHASHTAGS: #${S.s.brand.replace(/\s/g,'')} #ExpectTheUnexpected #PakistaniComedy #UrduStories #Animation`;S.checks=[];A.keep()},
+keep(){S.script=$('#script').value;if(!S.script.trim())return say('Write a script first');const name=(S.script.match(/topic: (.*)/)||[0,S.script.slice(0,40)])[1];if(!S.drafts.some(d=>d.text==S.script))S.drafts.unshift({name,date:day(0),text:S.script});save();render();say('Draft saved')},
+open(i){S.script=S.drafts[i].text;save();render();say('Draft opened')},deldraft(i){S.drafts.splice(i,1);save();render()},
+copy(id){const e=$('#'+id);(navigator.clipboard?navigator.clipboard.writeText(e.value):Promise.reject()).then(()=>say('Copied'),()=>{e.select();say('Press Ctrl+C or long-press to copy')})},
+csv(){const q=x=>{x=String(x);if(/^[=+\-@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};const text=[['Source','Title','Post date','Views','Likes','Shares','Comments','Followers gained','Engagement %'],...S.videos.map(v=>[v.demo?'DEMO DATA':'Manual entry',v.t,v.date,v.views,v.likes,v.shares,v.comments,v.gain,rate(v).toFixed(1)])].map(a=>a.map(q).join(',')).join('\r\n');
+$('#csvbox').innerHTML='<p>If no download starts, copy the text below into a file ending in .csv.</p><textarea id="csvtext" readonly></textarea><button class="g" data-a="copy" data-i="csvtext">Copy CSV</button>';$('#csvtext').value=text;
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv'}));a.download='qorza-analytics.csv';a.click()},
+prev(){month--;render()},next(){month++;render()},
+plan(){if(!val('pt')||!val('pd'))return say('Enter a title and date');S.plan.push({t:val('pt'),date:val('pd'),time:val('pm'),st:'Draft'});save();render();say('Added to calendar')},
+resetpub(){S.pub=[];save();render()},delplan(i){S.plan.splice(i,1);save();render()},
+draft(){if(!val('ct'))return say('Paste a comment first');const t={'Friendly (Roman Urdu)':'Shukriya! Aap ka comment parh kar acha laga ❤️','Funny (Roman Urdu)':'Haha! Twist abhi baqi hai 👀','Friendly (English)':'Thank you for watching! More coming soon ❤️','شکریہ (اردو)':'آپ کے کمنٹ کا بہت شکریہ ❤️'}[val('tone')];S.comments.unshift({who:val('cw')||'Viewer',text:val('ct'),reply:t,ok:0});save();render()},
+delc(i){S.comments.splice(i,1);save();render()},ok(i){S.comments[i].ok^=1;save();render()},
+video(){if(!val('vt')||!val('vd'))return say('Enter a title and date');const v={t:val('vt'),date:val('vd')};['views','likes','shares','comments','gain'].forEach(k=>v[k]=Math.max(0,+val('v_'+k)||0));S.videos.push(v);save();render();say('Video added')},
+prefs(){S.s={brand:val('brand')||'QORZA',tagline:val('tagline'),audience:val('audience'),lang:val('langs'),cat:val('cat')};S.followers=Math.max(0,+val('fol')||0);save();render();say('Settings saved')},
+clear(){for(const k of ['videos','plan'])S[k]=S[k].filter(x=>!x.demo);S.comments=S.comments.filter(x=>!x.demo);if(S.followers==1240)S.followers=0;save();render();say('Demo data removed')}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.i)});
+document.addEventListener('change',e=>{const {c,i}=e.target.dataset,v=e.target.value;if(!c)return;
+if(c=='check')S.checks[i]=e.target.checked;if(c=='pub'){S.pub[i]=e.target.checked;save();return render()}if(c=='status')S.plan[i].st=v;if(c=='reply'){S.comments[i].reply=v;S.comments[i].ok=0}
+if(c=='metric'){metric=v;render()}save()});
+addEventListener('hashchange',()=>{page=location.hash.slice(1);render()});render();
+</script>
+</body>
+</html>
